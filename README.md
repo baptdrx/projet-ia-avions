@@ -38,6 +38,7 @@ Entraînement :
 - **Détection** : 15 epochs, batch 4, SGD (lr 0,005, momentum 0,9, weight decay 5e-4), montée progressive du learning rate (200 itérations) puis décroissance cosinus, retournements horizontal et vertical, précision mixte.
 - **Classification** : deux phases (tête seule : 5 epochs à 1e-3, puis fine-tuning de tout le réseau : 10 epochs à 1e-4), Adam, batch 32, perte pondérée par classe (déséquilibre de 107 à 785 exemplaires), augmentation (retournements, rotations quelconques, luminosité et contraste).
 - Dans les deux cas, on garde le **dernier** modèle (pas de sélection sur le jeu d'évaluation).
+- Les deux scripts enregistrent, à chaque epoch, la perte (et l'accuracy pour le classifieur) sur l'entraînement et sur les 400 images d'évaluation, dans `resultats/historique_classification.csv` et `resultats/historique_detection.csv`. Ces images ne servent qu'à tracer les courbes d'apprentissage.
 - Environnement : Python 3.12, PyTorch avec CUDA, GPU RTX 4060 (8 Go). Environ 2 minutes par epoch pour la détection et 10 minutes au total pour la classification.
 
 ## Structure du dépôt
@@ -50,10 +51,11 @@ classification_train.py    entraîne le classifieur        (images + XML -> mode
 classification_eval.py     évalue le classifieur          (modèle + images -> JSON, précision / rappel / F1)
 pipeline_predict.py        chaîne complète                (images -> JSON au format du prof)
 analyse_donnees.py         analyse du corpus
+courbes_apprentissage.py   trace les courbes d'apprentissage (historiques CSV -> images)
 app.py                     interface Streamlit
 Dockerfile, requirements.txt, .dockerignore
 models/                    detection.pt, classification.pt  (Git LFS)
-resultats/                 JSON de prédictions, matrice de confusion, capture de la page de validation
+resultats/                 JSON de prédictions, matrice de confusion, courbes d'apprentissage, capture de la page de validation
 rapport/                   rapport du projet (PDF)
 ```
 
@@ -102,6 +104,9 @@ Le dossier `eval-dataset/` (2 511 images, **sans annotations**) sert uniquement 
 # Entraînement
 python detection_train.py
 python classification_train.py
+
+# Courbes d'apprentissage (à partir des historiques enregistrés pendant l'entraînement)
+python courbes_apprentissage.py
 
 # Évaluation (écrit un JSON au format du prof et affiche précision, rappel, F1)
 python detection_eval.py
@@ -170,8 +175,21 @@ Fichiers de résultats (dossier `resultats/`) :
 
 - `annotations_predites.json` : prédictions de la chaîne complète sur le jeu de test (même contenu que `annotations_test.json`) ;
 - `confusion_classification.png` : matrice de confusion du classifieur sur l'évaluation interne ;
+- `historique_classification.csv`, `historique_detection.csv` : perte et accuracy à chaque epoch (entraînement et évaluation interne) ;
+- `courbe_classification.png`, `courbe_detection.png` : courbes d'apprentissage tracées avec `courbes_apprentissage.py` ;
 - `predictions_detection.json`, `predictions_classification.json` : sorties des scripts d'évaluation interne ;
 - `validation_page_v1.png` : capture de la page de validation de l'enseignant.
+
+### Courbes d'apprentissage
+
+Ces courbes viennent d'une réexécution des deux entraînements avec les mêmes paramètres (les résultats ci-dessus sont ceux des modèles d'origine ; la réexécution donne une accuracy de 0,950 contre 0,958 en évaluation interne). Durée : 10 minutes pour le classifieur (15 epochs, environ 40 s par epoch) et 30 minutes pour le détecteur (15 epochs, environ 2 min par epoch).
+
+- **Classifieur** : en phase 1 (dernière couche seule), l'accuracy d'évaluation monte jusqu'à 0,73 ; dès la phase 2 (tout le réseau), elle passe à 0,90 puis reste entre 0,94 et 0,95. La perte d'évaluation ne baisse plus après l'epoch 9 (0,20) alors que la perte d'entraînement descend jusqu'à 0,016 : début de sur-apprentissage.
+- **Détecteur** : la perte passe de 0,48 à 0,13 à l'entraînement et de 0,32 à 0,19 à l'évaluation. Les deux courbes restent proches : peu de sur-apprentissage.
+
+![Courbes d'apprentissage du classifieur](resultats/courbe_classification.png)
+
+![Courbes d'apprentissage du détecteur](resultats/courbe_detection.png)
 
 ## Analyse et limites
 
