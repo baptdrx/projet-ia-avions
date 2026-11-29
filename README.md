@@ -56,7 +56,7 @@ app.py                     interface Streamlit
 Dockerfile, requirements.txt, .dockerignore
 models/                    detection.pt, classification.pt  (Git LFS)
 resultats/                 JSON de prédictions, matrice de confusion, courbes d'apprentissage, capture de la page de validation
-rapport/                   rapport du projet (PDF)
+
 ```
 
 ## Récupérer le dépôt et les modèles (Git LFS)
